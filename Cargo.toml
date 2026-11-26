@@ -1,0 +1,29 @@
+[package]
+name = "ai-code-explainer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+eframe = { version = "0.31", features = ["persistence"] }
+egui-phosphor = "0.9"
+# Folder scanning that honors .gitignore (the walker used by ripgrep).
+ignore = "0.4"
+pulldown-cmark = { version = "0.12", default-features = false }
+# Pure-Rust regex engine, so no C compiler is needed on any platform.
+syntect = { version = "5", default-features = false, features = ["default-fancy"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+serde_json = "1"
+
+# File dialogs: native on Windows and macOS. On Linux, use the GTK backend,
+# which also works in WSL and minimal desktops without an XDG desktop portal.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+rfd = "0.15"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { version = "0.15", default-features = false, features = ["gtk3"] }
+# Already used by rfd's GTK backend; needed to filter one harmless GTK warning.
+glib-sys = "0.18"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
