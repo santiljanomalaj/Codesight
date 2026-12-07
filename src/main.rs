@@ -19,9 +19,13 @@ fn main() -> eframe::Result<()> {
     quiet_gtk_file_info_warnings();
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("Code Explainer")
+            .with_title("Codesight")
             .with_inner_size([1200.0, 780.0])
             .with_min_inner_size([700.0, 450.0])
+            .with_icon(
+                eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon/icon-256.png"))
+                    .expect("bundled icon is a valid PNG"),
+            )
             // On Linux the app draws its own title bar (see window_frame.rs).
             .with_decorations(!window_frame::ENABLED),
         // Remember the chosen provider, model and window size between launches.

@@ -144,21 +144,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ai-code-explainer"
-version = "0.1.0"
-dependencies = [
- "eframe",
- "egui-phosphor",
- "glib-sys",
- "ignore",
- "pulldown-cmark",
- "reqwest",
- "rfd",
- "serde_json",
- "syntect",
-]
-
-[[package]]
 name = "android-activity"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -761,6 +746,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b76efc7832e7f5d7c01ab24ca5cd8041a47dd58e2f6054bfb53a815a2b4bf6f"
 dependencies = [
  "error-code",
+]
+
+[[package]]
+name = "codesight"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui-phosphor",
+ "glib-sys",
+ "ignore",
+ "pulldown-cmark",
+ "reqwest",
+ "rfd",
+ "serde_json",
+ "syntect",
 ]
 
 [[package]]

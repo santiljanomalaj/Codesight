@@ -489,7 +489,7 @@ impl ExplainerApp {
                     ui.label(RichText::new(icon::CODE).size(16.0).color(p.on_accent));
                 });
             ui.label(
-                RichText::new("Code Explainer")
+                RichText::new("Codesight")
                     .font(FontId::new(16.0, theme::bold()))
                     .color(p.text),
             );
