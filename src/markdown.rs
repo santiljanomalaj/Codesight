@@ -125,9 +125,12 @@ impl Builder {
         if self.table.is_some() {
             return;
         }
+        // Take the heading level even when its text is empty (a lone `#`
+        // line), or it would turn the next paragraph into a heading.
+        let heading = self.heading.take();
         if let Some(spans) = self.spans.take() {
             if spans.iter().any(|s| !s.text.trim().is_empty()) {
-                let block = match self.heading.take() {
+                let block = match heading {
                     Some(level) => Block::Heading(level, spans),
                     None => Block::Paragraph(spans),
                 };
@@ -580,4 +583,16 @@ fn table(ui: &mut egui::Ui, header: &[Vec<Span>], rows: &[Vec<Vec<Span>>], p: &P
                         });
                 });
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_heading_does_not_style_next_paragraph() {
+        let blocks = parse("#\n\nPlain text after an empty heading.");
+        assert_eq!(blocks.len(), 1);
+        assert!(matches!(blocks[0], Block::Paragraph(_)));
+    }
 }
