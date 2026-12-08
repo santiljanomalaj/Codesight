@@ -208,6 +208,7 @@ impl ExplainerApp {
                     .and_then(prompt::language_from_path)
                     .unwrap_or("Auto-detect");
                 self.file = path;
+                self.confirm_large = false;
                 if matches!(self.status, Status::Failed(_)) {
                     self.status = Status::Idle;
                 }
@@ -606,6 +607,7 @@ impl ExplainerApp {
                     self.code.clear();
                     self.file = None;
                     self.language = "Auto-detect";
+                    self.confirm_large = false;
                 }
                 if ui
                     .add_enabled(
@@ -798,6 +800,8 @@ impl ExplainerApp {
                                     );
                                     if edit.changed() {
                                         self.last_edit = now;
+                                        // The size warning was about the old text.
+                                        self.confirm_large = false;
                                         if self.code.len() > LIVE_HIGHLIGHT_BYTES {
                                             ui.ctx().request_repaint_after(
                                                 std::time::Duration::from_secs_f64(
