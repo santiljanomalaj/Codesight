@@ -530,14 +530,36 @@ fn importance(rel: &str) -> u8 {
         "notice",
         "changelog",
     ];
-    if boilerplate.iter().any(|b| name.contains(b))
-        || rel.contains("test")
-        || rel.contains("spec")
-        || rel.starts_with("docs/")
-    {
+    if boilerplate.iter().any(|b| name.contains(b)) || is_test(rel) || rel.starts_with("docs/") {
         return 0;
     }
     1
+}
+
+/// Test files and folders, matched by whole names so files such as
+/// `latest.rs` or `inspector.rs` are not mistaken for tests.
+fn is_test(rel: &str) -> bool {
+    let lower = rel.to_ascii_lowercase();
+    let mut parts: Vec<&str> = lower.split('/').collect();
+    let file = parts.pop().unwrap_or_default();
+    let test_dir = |d: &&str| {
+        matches!(
+            *d,
+            "test" | "tests" | "__tests__" | "spec" | "specs" | "testdata" | "fixtures"
+        )
+    };
+    if parts.iter().any(test_dir) {
+        return true;
+    }
+    let stem = file.split('.').next().unwrap_or(file);
+    stem == "test"
+        || stem == "tests"
+        || stem.starts_with("test_")
+        || stem.ends_with("_test")
+        || stem.ends_with("_tests")
+        || stem.ends_with("_spec")
+        || file.contains(".test.")
+        || file.contains(".spec.")
 }
 
 pub fn format_size(bytes: u64) -> String {
@@ -547,5 +569,33 @@ pub fn format_size(bytes: u64) -> String {
         format!("{:.1} KB", bytes as f64 / 1024.0)
     } else {
         format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_files_are_recognized() {
+        for rel in [
+            "tests/api.rs",
+            "src/__tests__/App.tsx",
+            "spec/models/user_spec.rb",
+            "pkg/server_test.go",
+            "test_utils.py",
+            "src/button.test.ts",
+            "src/button.spec.js",
+        ] {
+            assert!(is_test(rel), "{rel} should count as a test");
+        }
+    }
+
+    #[test]
+    fn names_containing_test_or_spec_are_not_tests() {
+        for rel in ["src/latest.rs", "src/inspector.rs", "lib/special.py", "contest/main.c"] {
+            assert!(!is_test(rel), "{rel} should not count as a test");
+            assert!(importance(rel) > 0, "{rel} should not be ranked last");
+        }
     }
 }
