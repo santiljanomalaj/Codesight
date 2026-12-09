@@ -17,9 +17,14 @@ fn main() -> eframe::Result<()> {
     use_software_rendering_in_wsl();
     #[cfg(target_os = "linux")]
     quiet_gtk_file_info_warnings();
+    #[cfg(target_os = "linux")]
+    install_desktop_entry();
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("Codesight")
+            // Wayland ignores window icons: the desktop (and WSLg, for the
+            // Windows taskbar) finds the icon through this ID's .desktop file.
+            .with_app_id(APP_ID)
             .with_inner_size([1200.0, 780.0])
             .with_min_inner_size([700.0, 450.0])
             .with_icon(
@@ -30,6 +35,9 @@ fn main() -> eframe::Result<()> {
             .with_decorations(!window_frame::ENABLED),
         // Remember the chosen provider, model and window size between launches.
         persist_window: true,
+        // Keep using the settings saved before the app had an ID, which
+        // otherwise would decide the settings folder.
+        persistence_path: eframe::storage_dir("AI Code Explainer").map(|d| d.join("app.ron")),
         ..Default::default()
     };
     eframe::run_native(
@@ -37,6 +45,54 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(|cc| Ok(Box::new(app::ExplainerApp::new(cc)))),
     )
+}
+
+const APP_ID: &str = "codesight";
+
+/// Writes the app's icon and a .desktop file named after [`APP_ID`] into
+/// ~/.local/share, so Linux desktops and WSLg show the app's icon instead of
+/// a generic one. Rewrites them only when they changed (for example after the
+/// binary moved); failures only cost the icon, so they are ignored.
+#[cfg(target_os = "linux")]
+fn install_desktop_entry() {
+    use std::path::PathBuf;
+
+    let Some(share) = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+    else {
+        return;
+    };
+    let Ok(exe) = std::env::current_exe() else { return };
+
+    let write_if_changed = |path: PathBuf, bytes: &[u8]| {
+        if std::fs::read(&path).is_ok_and(|old| old == bytes) {
+            return;
+        }
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&path, bytes);
+    };
+
+    let icon = share.join(format!("icons/hicolor/256x256/apps/{APP_ID}.png"));
+    write_if_changed(icon.clone(), include_bytes!("../assets/icon/icon-256.png"));
+
+    let entry = format!(
+        "[Desktop Entry]\n\
+         Type=Application\n\
+         Name=Codesight\n\
+         Comment=Understand any source file\n\
+         Exec=\"{}\"\n\
+         Icon={}\n\
+         StartupWMClass={APP_ID}\n\
+         Categories=Development;\n\
+         Terminal=false\n",
+        exe.display(),
+        icon.display(),
+    );
+    write_if_changed(share.join(format!("applications/{APP_ID}.desktop")), entry.as_bytes());
 }
 
 /// WSL usually can't hand the GPU to Linux apps, which shows up as Mesa
