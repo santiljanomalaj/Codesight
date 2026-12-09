@@ -4,6 +4,8 @@ A desktop app that explains source code in plain language. Paste a snippet, open
 
 It is written in Rust with [egui](https://github.com/emilk/egui) and runs on **Windows** and **Linux**, including WSL on Windows. It works with free AI providers, so you don't need a paid API key.
 
+**[Download for Windows](https://github.com/santiljanomalaj/Codesight/releases/latest)** · Linux: [build from source](#option-b-build-from-source)
+
 ![Codesight explaining a Rust file](docs/screenshots/main.png)
 
 ## Features
@@ -47,7 +49,14 @@ You can enter your key in Settings (the app can remember it on your computer) or
 
 ## Getting started
 
-### 1. Install Rust
+### Option A: Download (Windows)
+
+1. Download `codesight.exe` from the [latest release](https://github.com/santiljanomalaj/Codesight/releases/latest).
+2. Run it. Nothing needs to be installed.
+
+The app isn't code-signed yet, so the first time you open it Windows may show **"Windows protected your PC"**. Click **More info**, then **Run anyway**.
+
+### Option B: Build from source
 
 Install Rust from [rustup.rs](https://rustup.rs).
 
@@ -58,17 +67,17 @@ sudo apt update
 sudo apt install build-essential pkg-config libgtk-3-dev
 ```
 
-### 2. Build and run
+Then build and run:
 
 ```bash
-git clone https://github.com/santiljanomalaj/<repo-name>.git
-cd <repo-name>
+git clone https://github.com/santiljanomalaj/Codesight.git
+cd Codesight
 cargo run --release
 ```
 
 The first build takes a few minutes; later builds are much faster.
 
-### 3. Add a key
+### Add a key
 
 1. Create a free key at [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys).
 2. In the app, open **Settings → AI provider** and paste the key.
