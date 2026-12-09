@@ -391,6 +391,17 @@ impl ExplainerApp {
         ))
     }
 
+    /// Stop the current request right away. The worker only notices the
+    /// cancel flag when the next line arrives, which can take minutes while
+    /// connecting or while a local model works, so stop listening to it now
+    /// instead of waiting; it exits on its own later.
+    fn stop(&mut self) {
+        self.cancel.store(true, Ordering::Relaxed);
+        if self.rx.take().is_some() {
+            self.status = Status::Finished("Stopped".into());
+        }
+    }
+
     fn fail_and_open_settings(&mut self, message: String) {
         self.status = Status::Failed(message);
         self.show_settings = true;
@@ -679,7 +690,7 @@ impl ExplainerApp {
                     )
                     .clicked()
                 {
-                    self.cancel.store(true, Ordering::Relaxed);
+                    self.stop();
                 }
                 ui.spinner();
             } else if primary_button(
