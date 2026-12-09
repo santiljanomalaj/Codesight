@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codesight: understand any source code</title>
+<meta name="description" content="A free desktop app that explains source code in plain language. Paste a snippet, open a file or a whole project, and an AI model explains it as it streams in. Windows and Linux.">
+<meta property="og:title" content="Codesight: understand any source code">
+<meta property="og:description" content="A free desktop app that explains source code in plain language. Windows and Linux.">
+<meta property="og:image" content="https://santiljanomalaj.github.io/Codesight/screenshots/main.png">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+
+  /* Colors from the app's Slate theme (dark) and Blue accent. */
+  :root {
+    --bg: #14161B;
+    --surface: #1B1E25;
+    --raised: #22262F;
+    --deep: #0F1115;
+    --border: #2A2F3A;
+    --border-strong: #3A4150;
+    --text: #D5D9E0;
+    --text-strong: #F4F6F9;
+    --text-weak: #8B93A1;
+    --code: #E8B48A;
+    --accent: #5B7CFA;
+    --accent-hover: #7590FB;
+    --radius: 10px;
+    --max: 1120px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 17px/1.6 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-hover); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; height: auto; display: block; }
+  code, kbd {
+    font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--raised);
+    color: var(--code);
+    padding: 0.1em 0.4em;
+    border-radius: 5px;
+  }
+  kbd { color: var(--text-strong); border: 1px solid var(--border-strong); }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(20, 22, 27, 0.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text-strong); font-weight: 600; font-size: 18px; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 28px; height: 28px; }
+  .nav-links { display: flex; align-items: center; gap: 24px; font-size: 15px; }
+  .nav-links a { color: var(--text-weak); }
+  .nav-links a:hover { color: var(--text-strong); text-decoration: none; }
+  .nav-links a.btn-primary, .nav-links a.btn-primary:hover { color: #fff; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px; border-radius: 8px;
+    font-weight: 600; font-size: 16px;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost { background: var(--surface); color: var(--text-strong); border-color: var(--border-strong); }
+  .btn-ghost:hover { border-color: var(--text-weak); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .nav .btn { padding: 7px 14px; font-size: 14px; }
+
+  /* Hero */
+  .hero { text-align: center; padding-top: 88px; padding-bottom: 56px; }
+  .hero img.logo { width: 88px; height: 88px; margin: 0 auto 28px; }
+  .hero h1 {
+    margin: 0 auto 18px; max-width: 760px;
+    color: var(--text-strong);
+    font-size: clamp(36px, 6vw, 58px); line-height: 1.1; font-weight: 600; letter-spacing: -0.02em;
+  }
+  .hero p.lead { margin: 0 auto 34px; max-width: 640px; font-size: 19px; color: var(--text); }
+  .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+  .hero .meta { margin-top: 18px; font-size: 14px; color: var(--text-weak); }
+
+  .shot {
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(91, 124, 250, 0.08);
+  }
+  .hero-shot { margin-top: 8px; }
+
+  /* Sections */
+  section { padding: 88px 0; }
+  section + section { border-top: 1px solid var(--border); }
+  .eyebrow { color: var(--accent-hover); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 10px; }
+  h2 { color: var(--text-strong); font-size: clamp(28px, 4vw, 38px); line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 16px; }
+  h3 { color: var(--text-strong); font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+  .section-intro { max-width: 640px; color: var(--text); margin: 0 0 48px; }
+
+  /* Feature grid */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .card p { margin: 0; font-size: 15.5px; color: var(--text); }
+  .icon {
+    width: 38px; height: 38px; border-radius: 9px; margin-bottom: 16px;
+    display: grid; place-items: center;
+    background: rgba(91, 124, 250, 0.14); color: var(--accent-hover);
+  }
+  .icon svg { width: 20px; height: 20px; }
+
+  /* Detail levels */
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .level { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .level .tag { display: inline-block; font-size: 13px; color: var(--text-weak); margin-bottom: 10px; }
+  .level p { margin: 0; font-size: 15.5px; }
+
+  /* Two screenshots side by side */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .split figure { margin: 0; }
+  .split figcaption { margin-top: 12px; font-size: 14px; color: var(--text-weak); text-align: center; }
+
+  /* Providers table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  th, td { text-align: left; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  th { background: var(--surface); color: var(--text-weak); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { color: var(--text-strong); font-weight: 600; white-space: nowrap; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent-hover); background: rgba(91, 124, 250, 0.14); padding: 2px 8px; border-radius: 99px; margin-left: 8px; vertical-align: 1px; }
+  .note { margin-top: 18px; font-size: 15px; color: var(--text-weak); }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; position: relative; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    display: grid; place-items: center;
+    width: 32px; height: 32px; border-radius: 50%; margin-bottom: 16px;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 15px;
+  }
+  .step p { margin: 0; font-size: 15.5px; }
+  .callout {
+    margin-top: 24px; padding: 16px 20px;
+    background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+    font-size: 15px;
+  }
+  pre {
+    margin: 12px 0 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--deep); border: 1px solid var(--border); border-radius: 8px;
+    font: 14px/1.6 "JetBrains Mono", ui-monospace, Consolas, monospace; color: var(--text);
+  }
+  details { margin-top: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; }
+  summary { cursor: pointer; color: var(--text-strong); font-weight: 600; }
+  details p { font-size: 15.5px; }
+
+  /* Final call to action */
+  .final { text-align: center; }
+  .final h2 { margin-bottom: 12px; }
+  .final p { margin: 0 auto 32px; max-width: 520px; }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 0; font-size: 14px; color: var(--text-weak); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  footer a { color: var(--text-weak); }
+  footer a:hover { color: var(--text-strong); }
+
+  @media (max-width: 860px) {
+    .grid, .levels, .steps { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+    .nav-links a.hide-sm { display: none; }
+    .hero { padding-top: 56px; }
+    section { padding: 64px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="favicon.png" alt="">Codesight</a>
+    <nav class="nav-links">
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#providers">AI providers</a>
+      <a class="hide-sm" href="#get-started">Get started</a>
+      <a href="https://github.com/santiljanomalaj/Codesight">GitHub</a>
+      <a class="btn btn-primary" href="https://github.com/santiljanomalaj/Codesight/releases/latest">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap hero">
+    <img class="logo" src="icon.png" alt="Codesight icon">
+    <h1>Understand any source code, in plain language</h1>
+    <p class="lead">Paste a snippet, open a file or open a whole project. Choose how deep you want to go, and an AI model explains what the code does as it streams in.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/santiljanomalaj/Codesight/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/santiljanomalaj/Codesight">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.7.1-.7 1.2.1 1.9 1.2 1.9 1.2 1.1 1.9 2.9 1.3 3.6 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+    <p class="meta">Free · Windows and Linux · Works with free AI models</p>
+  </div>
+
+  <div class="wrap">
+    <div class="shot hero-shot">
+      <img src="screenshots/main.png" alt="Codesight explaining a Rust file: code on the left, a formatted explanation on the right" width="1920" height="1032">
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <p class="eyebrow">Features</p>
+      <h2>Made for reading code, not writing it</h2>
+      <p class="section-intro">Whether it's a file you inherited, a library you're about to use or a project you just cloned, Codesight tells you what's actually going on.</p>
+
+      <div class="grid">
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 13l-2 2 2 2M14 13l2 2-2 2"/></svg></div>
+          <h3>A file or a snippet</h3>
+          <p>Paste code, open a file or drag one onto the window. The language is detected from the file extension, and more than 25 languages are supported.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+          <h3>A whole project</h3>
+          <p>Open a folder to see its file tree. It respects <code>.gitignore</code>, skips build output and dependencies, and leaves files like <code>.env</code> unticked so secrets aren't sent by accident.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg></div>
+          <h3>Answers that stream in</h3>
+          <p>The explanation appears as it's written. While the model is reasoning, you can see what it's thinking and how long it has taken.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 6l-2 12"/></svg></div>
+          <h3>Easy to read</h3>
+          <p>Headings, tables, lists and code blocks with syntax highlighting and a Copy button, not a wall of text.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></div>
+          <h3>Looks the way you like</h3>
+          <p>Light, dark or system mode, five color themes, accent colors including your own, four text sizes and several code color schemes.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg></div>
+          <h3>Fast and lightweight</h3>
+          <p>Written in Rust. A single 13 MB download with nothing to install, and no subscription.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="levels">
+    <div class="wrap">
+      <p class="eyebrow">Three levels of detail</p>
+      <h2>As short or as thorough as you need</h2>
+      <p class="section-intro">Pick a level before you press Explain. Switch any time and ask again.</p>
+
+      <div class="levels">
+        <div class="level">
+          <span class="tag">Quickest</span>
+          <h3>Overview</h3>
+          <p>A short summary of what the code does. Good for deciding whether a file is the one you're looking for.</p>
+        </div>
+        <div class="level">
+          <span class="tag">For developers</span>
+          <h3>Walkthrough</h3>
+          <p>Every function, the data flow, the language features used and how to use the code.</p>
+        </div>
+        <div class="level">
+          <span class="tag">For learners</span>
+          <h3>Beginner-friendly</h3>
+          <p>Step by step, with everyday comparisons, a worked example and a glossary of the terms used.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <p class="eyebrow">A closer look</p>
+      <h2>Projects, themes and light mode</h2>
+      <p class="section-intro">See which files go to the model and how many tokens they add up to before you send anything.</p>
+      <div class="split">
+        <figure>
+          <div class="shot"><img src="screenshots/project.png" alt="Project mode showing a file tree with checkboxes" width="1920" height="1032" loading="lazy"></div>
+          <figcaption>Project mode with the file tree</figcaption>
+        </figure>
+        <figure>
+          <div class="shot"><img src="screenshots/settings.png" alt="Appearance settings with themes and accent colors" width="1920" height="1032" loading="lazy"></div>
+          <figcaption>Appearance settings</figcaption>
+        </figure>
+      </div>
+      <figure style="margin: 24px 0 0;">
+        <div class="shot"><img src="screenshots/light.png" alt="Codesight in light mode" width="1920" height="1032" loading="lazy"></div>
+        <figcaption style="margin-top: 12px; font-size: 14px; color: var(--text-weak); text-align: center;">Light mode</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="providers">
+    <div class="wrap">
+      <p class="eyebrow">AI providers</p>
+      <h2>Works with free models</h2>
+      <p class="section-intro">You don't need a paid API key. Codesight uses OpenRouter's free models by default, and you can switch providers in Settings.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Provider</th><th>Cost</th><th>Get a key</th></tr></thead>
+          <tbody>
+            <tr><td>OpenRouter<span class="pill">Default</span></td><td>Free models available</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td></tr>
+            <tr><td>Groq</td><td>Free tier</td><td><a href="https://console.groq.com/keys">console.groq.com</a></td></tr>
+            <tr><td>Google Gemini</td><td>Free tier (not available in every country)</td><td><a href="https://aistudio.google.com/apikey">aistudio.google.com</a></td></tr>
+            <tr><td>Ollama</td><td>Free, runs on your own computer</td><td>No key needed</td></tr>
+            <tr><td>Claude (Anthropic)</td><td>Paid</td><td><a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a></td></tr>
+            <tr><td>Custom</td><td>Any OpenAI-compatible server</td><td>Optional</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Your key stays on your computer. The app sends your code only to the provider you choose.</p>
+    </div>
+  </section>
+
+  <section id="get-started">
+    <div class="wrap">
+      <p class="eyebrow">Get started</p>
+      <h2>Up and running in two minutes</h2>
+      <p class="section-intro">Download, add a free key and explain your first file.</p>
+
+      <div class="steps">
+        <div class="step">
+          <h3>Download</h3>
+          <p>Get <code>codesight.exe</code> from the <a href="https://github.com/santiljanomalaj/Codesight/releases/latest">latest release</a> and run it. Nothing to install.</p>
+        </div>
+        <div class="step">
+          <h3>Add a free key</h3>
+          <p>Create a key at <a href="https://openrouter.ai/settings/keys">openrouter.ai</a>, then paste it in <strong>Settings → AI provider</strong>.</p>
+        </div>
+        <div class="step">
+          <h3>Explain</h3>
+          <p>Paste some code or open a file, then press <strong>Explain code</strong> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        The app isn't code-signed yet, so the first time you open it Windows may show <strong>"Windows protected your PC"</strong>. Click <strong>More info</strong>, then <strong>Run anyway</strong>.
+      </div>
+
+      <details>
+        <summary>On Linux or WSL? Build from source</summary>
+        <p>Install Rust from <a href="https://rustup.rs">rustup.rs</a> and a few system packages:</p>
+        <pre>sudo apt update
+sudo apt install build-essential pkg-config libgtk-3-dev</pre>
+        <p>Then build and run:</p>
+        <pre>git clone https://github.com/santiljanomalaj/Codesight.git
+cd Codesight
+cargo run --release</pre>
+        <p>The first build takes a few minutes. Later builds are much faster.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2>Stop guessing what the code does</h2>
+      <p>Free and ready to run.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/santiljanomalaj/Codesight/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+          Download for Windows
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/santiljanomalaj/Codesight">View on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Codesight · Built with Rust and egui</span>
+    <span><a href="https://github.com/santiljanomalaj/Codesight">GitHub</a> · <a href="https://github.com/santiljanomalaj/Codesight/releases">Releases</a> · <a href="https://github.com/santiljanomalaj/Codesight/issues">Report a problem</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
