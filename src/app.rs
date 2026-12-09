@@ -209,6 +209,8 @@ impl ExplainerApp {
                     .unwrap_or("Auto-detect");
                 self.file = path;
                 self.confirm_large = false;
+                // Show it, even when the file was dropped on the Project view.
+                self.tab = Tab::Code;
                 if matches!(self.status, Status::Failed(_)) {
                     self.status = Status::Idle;
                 }
@@ -260,10 +262,7 @@ impl ExplainerApp {
         let Some(project) = &self.project else { return };
         let path = project.root.join(rel);
         match std::fs::read(&path) {
-            Ok(bytes) => {
-                self.load(Some(path), bytes);
-                self.tab = Tab::Code;
-            }
+            Ok(bytes) => self.load(Some(path), bytes),
             Err(e) => self.status = Status::Failed(format!("Couldn't read file: {e}")),
         }
     }
